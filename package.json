@@ -1,0 +1,18 @@
+{
+  "name": "vouchsol",
+  "version": "1.0.0",
+  "description": "VouchSol — Instant Solana Token SafeCheck, Wallet Health Companion & SafePay Blinks powered by CoinGecko API",
+  "type": "module",
+  "scripts": {
+    "dev": "node server/index.js",
+    "start": "node server/index.js",
+    "build:client": "cd client && npm run build",
+    "build": "cd client && npm install && npm run build"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.95.8",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
