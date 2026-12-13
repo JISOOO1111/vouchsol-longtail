@@ -26,7 +26,8 @@ Everyday Solana users constantly face two high-friction consumer problems:
 2. **"How do I request or send a verified USD-denominated payment on Solana?"** — Sharing raw wallet addresses is error-prone and leaves users guessing exchange rates or risking illiquid tokens.
 
 **VouchSol** hides all the heavy on-chain & market analytics behind a clean consumer interface so anyone can:
-- **Check any Solana token in 2 seconds** (paste a mint address or search by symbol like `BONK`, `JUP`, `WIF`, `PYTH`, or any long-tail pool) and get a **0–100 Safety Score**, plain-English verdict, liquidity & holder concentration checks, 24h DEX sparkline, and simulated `$100 / $1,000` slippage impact.
+- **Check any Solana token in 2 seconds** (paste a mint address or search by symbol like `BONK`, `JUP`, `WIF`, `NVDAx`, `USDY`, or any long-tail pool) and get a **0–100 Safety Score**, plain-English verdict, liquidity & holder concentration checks, 24h DEX sparkline, and simulated `$100 / $1,000` slippage impact.
+- **Compare Tokenized Stocks, US Treasuries & Gold RWAs vs. Reference Prices (`Stocks & RWA` tab)** — tracks 10 real Solana RWA assets (`NVDAx`, `TSLAx`, `SPYx`, `AAPLx`, `CRCLx`, `MSTRx`, `COINx`, Ondo `USDY`, `XAUT`, `PAXG`), comparing live Solana DEX pool prices against CoinGecko global reference prices to flag **Tight Peg** equities vs. **Wide Spread** stale pools before you trade.
 - **Scan any Solana wallet** (Connect Phantom/Solflare or paste any public address) for a **Wallet Health Score**, real-time USD portfolio valuation, and automatic risk flags on illiquid or suspicious SPL / Token-2022 holdings.
 - **Generate a 1-Click SafePay Solana Blink** (Solana Actions v2.1.3 compliant) that locks live USD-to-SOL rates via CoinGecko, embeds an on-chain Solana Memo receipt, and **automatically blocks payment links** if an attached token mint fails the safety gate.
 

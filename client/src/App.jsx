@@ -4,6 +4,7 @@ import {
   ShieldCheck,
   Wallet,
   Zap,
+  Landmark,
   Flame,
   Sparkles,
   Loader2,
@@ -12,13 +13,14 @@ import {
 import TokenSafeCheck from './components/TokenSafeCheck.jsx';
 import WalletCompanion from './components/WalletCompanion.jsx';
 import SafePayBlink from './components/SafePayBlink.jsx';
+import RwaSafeCheck from './components/RwaSafeCheck.jsx';
 
 const FEATURED_TOKENS = [
   { symbol: 'BONK', mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' },
   { symbol: 'JUP', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' },
   { symbol: 'WIF', mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm' },
-  { symbol: 'PYTH', mint: 'HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3' },
-  { symbol: 'RAY', mint: '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R' },
+  { symbol: 'NVDAx', mint: 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh' },
+  { symbol: 'USDY', mint: 'A1KLoBrKBde8Ty9qtNQUtq3C2ortoC3u7twggz7sEto6' },
 ];
 
 function fmtCompact(v) {
@@ -43,6 +45,24 @@ export default function App() {
   const [walletError, setWalletError] = useState('');
   const [connectedAddress, setConnectedAddress] = useState('');
   const [blinkToken, setBlinkToken] = useState(null);
+  const [rwaData, setRwaData] = useState(null);
+  const [rwaLoading, setRwaLoading] = useState(false);
+  const [rwaError, setRwaError] = useState('');
+
+  const loadRwa = async () => {
+    setRwaLoading(true);
+    setRwaError('');
+    try {
+      const res = await fetch('/api/rwa');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load Solana RWA board');
+      setRwaData(data);
+    } catch (e) {
+      setRwaError(e.message);
+    } finally {
+      setRwaLoading(false);
+    }
+  };
 
   const loadToken = async (mint) => {
     setTab('token');
@@ -84,6 +104,7 @@ export default function App() {
       .then((d) => setPulse(d))
       .catch(() => {});
     loadToken(FEATURED_TOKENS[0].mint);
+    loadRwa();
   }, []);
 
   const handleSearch = async (e) => {
@@ -255,10 +276,11 @@ export default function App() {
           )}
         </section>
 
-        {/* 3 Clean Consumer Tabs */}
-        <nav className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200/80 w-fit shadow-xs">
+        {/* 4 Clean Consumer Tabs */}
+        <nav className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200/80 w-fit shadow-xs">
           {[
             { id: 'token', label: 'Token SafeCheck', icon: ShieldCheck },
+            { id: 'rwa', label: 'Stocks & RWA', icon: Landmark },
             { id: 'wallet', label: 'Wallet Health', icon: Wallet },
             { id: 'blink', label: 'SafePay Blink', icon: Zap },
           ].map((item) => {
@@ -303,6 +325,20 @@ export default function App() {
               }}
             />
           </>
+        )}
+
+        {tab === 'rwa' && (
+          <RwaSafeCheck
+            data={rwaData}
+            loading={rwaLoading}
+            error={rwaError}
+            onRefresh={loadRwa}
+            onInspectToken={(mint) => loadToken(mint)}
+            onCreateBlink={(rep) => {
+              setBlinkToken(rep);
+              setTab('blink');
+            }}
+          />
         )}
 
         {tab === 'wallet' && (

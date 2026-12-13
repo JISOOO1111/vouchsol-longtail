@@ -187,3 +187,175 @@ export async function getLongTailPulse() {
     updatedAt: new Date().toISOString(),
   };
 }
+
+const SOLANA_RWA_CATALOG = [
+  {
+    symbol: 'NVDAx',
+    name: 'NVIDIA (xStock)',
+    underlying: 'NVDA · NASDAQ',
+    category: 'stocks',
+    issuer: 'Backed / xStocks',
+    mint: 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh',
+    cgId: 'nvidia-xstock',
+  },
+  {
+    symbol: 'TSLAx',
+    name: 'Tesla (xStock)',
+    underlying: 'TSLA · NASDAQ',
+    category: 'stocks',
+    issuer: 'Backed / xStocks',
+    mint: 'XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB',
+    cgId: 'tesla-xstock',
+  },
+  {
+    symbol: 'SPYx',
+    name: 'S&P 500 ETF (xStock)',
+    underlying: 'SPY · NYSE Arca',
+    category: 'stocks',
+    issuer: 'Backed / xStocks',
+    mint: 'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W',
+    cgId: 'sp500-xstock',
+  },
+  {
+    symbol: 'AAPLx',
+    name: 'Apple (xStock)',
+    underlying: 'AAPL · NASDAQ',
+    category: 'stocks',
+    issuer: 'Backed / xStocks',
+    mint: 'XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp',
+    cgId: 'apple-xstock',
+  },
+  {
+    symbol: 'CRCLx',
+    name: 'Circle (xStock)',
+    underlying: 'CRCL · Equity',
+    category: 'stocks',
+    issuer: 'Backed / xStocks',
+    mint: 'XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1',
+    cgId: 'circle-xstock',
+  },
+  {
+    symbol: 'MSTRx',
+    name: 'Strategy / MicroStrategy (xStock)',
+    underlying: 'MSTR · NASDAQ',
+    category: 'stocks',
+    issuer: 'Backed / xStocks',
+    mint: 'XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ',
+    cgId: 'microstrategy-xstock',
+  },
+  {
+    symbol: 'COINx',
+    name: 'Coinbase (xStock)',
+    underlying: 'COIN · NASDAQ',
+    category: 'stocks',
+    issuer: 'Backed / xStocks',
+    mint: 'Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu',
+    cgId: 'coinbase-xstock',
+  },
+  {
+    symbol: 'USDY',
+    name: 'Ondo US Dollar Yield',
+    underlying: 'Short-Term US Treasuries',
+    category: 'treasuries',
+    issuer: 'Ondo Finance',
+    mint: 'A1KLoBrKBde8Ty9qtNQUtq3C2ortoC3u7twggz7sEto6',
+    cgId: 'ondo-us-dollar-yield',
+  },
+  {
+    symbol: 'XAUT',
+    name: 'Tether Gold (Solana)',
+    underlying: '1 Fine Troy Oz Gold',
+    category: 'commodities',
+    issuer: 'Tether Gold',
+    mint: 'BqqwjLdgXzNErmpayZ3AahXNfAq9jGdcPLtjFLeNzVAK',
+    cgId: 'tether-gold',
+  },
+  {
+    symbol: 'PAXG',
+    name: 'PAX Gold (Solana)',
+    underlying: '1 Fine Troy Oz Gold',
+    category: 'commodities',
+    issuer: 'Paxos',
+    mint: '8C9eVFUMvLQNFx3m9S9Fn5fHSMFjsyX17mawN7AWXegs',
+    cgId: 'pax-gold',
+  },
+];
+
+export async function getSolanaRwaBoard() {
+  const mints = SOLANA_RWA_CATALOG.map((x) => x.mint);
+  const cgIds = SOLANA_RWA_CATALOG.map((x) => x.cgId).join(',');
+
+  const [dexMap, refMap] = await Promise.all([
+    getBatchTokenPrices(mints),
+    cgFetch(
+      `/simple/price?ids=${encodeURIComponent(cgIds)}&vs_currencies=usd&include_24hr_change=true`,
+      45000
+    ),
+  ]);
+
+  const pricesObj = dexMap?.token_prices || {};
+  const liqObj = dexMap?.total_reserve_in_usd || {};
+  const volObj = dexMap?.h24_volume_usd || {};
+  const chgObj = dexMap?.h24_price_change_percentage || {};
+
+  const assets = SOLANA_RWA_CATALOG.map((item) => {
+    const dexPriceUsd = Number(pricesObj[item.mint] || 0);
+    const refEntry = refMap?.[item.cgId] || {};
+    const refPriceUsd = Number(refEntry.usd || 0);
+    const liquidityUsd = Number(liqObj[item.mint] || 0);
+    const volume24hUsd = Number(volObj[item.mint] || 0);
+    const change24h = Number(chgObj[item.mint] ?? refEntry.usd_24h_change ?? 0);
+
+    const spreadPct =
+      dexPriceUsd > 0 && refPriceUsd > 0
+        ? Number((((dexPriceUsd - refPriceUsd) / refPriceUsd) * 100).toFixed(2))
+        : null;
+    const absSpread = spreadPct === null ? null : Math.abs(spreadPct);
+    const estSlippage1kPct =
+      liquidityUsd > 0 ? Number(Math.min(50, (1000 / (liquidityUsd * 2)) * 100).toFixed(3)) : null;
+
+    let pegStatus = 'MODERATE_SPREAD';
+    let plainVerdict = 'Moderate DEX spread — check quote before swapping.';
+
+    if (absSpread !== null && absSpread > 3.0) {
+      pegStatus = 'WIDE_SPREAD';
+      const dir = spreadPct > 0 ? 'premium' : 'discount';
+      plainVerdict = `Wide Solana DEX ${dir} (${spreadPct > 0 ? '+' : ''}${spreadPct}% vs reference) — avoid blind market buy!`;
+    } else if (liquidityUsd < 75000) {
+      pegStatus = 'THIN_POOL';
+      plainVerdict = 'Thin Solana DEX liquidity — use small size or limit orders.';
+    } else if (absSpread !== null && absSpread <= 1.0 && liquidityUsd >= 150000) {
+      pegStatus = 'TIGHT_PEG';
+      plainVerdict = `Tight peg (${spreadPct >= 0 ? '+' : ''}${spreadPct}% vs reference) with deep Solana liquidity.`;
+    } else if (absSpread !== null) {
+      pegStatus = 'MODERATE_SPREAD';
+      plainVerdict = `Slight ${spreadPct >= 0 ? 'premium' : 'discount'} (${spreadPct >= 0 ? '+' : ''}${spreadPct}% vs reference) — compare route before swapping.`;
+    }
+
+    return {
+      ...item,
+      dexPriceUsd,
+      refPriceUsd,
+      spreadPct,
+      liquidityUsd,
+      volume24hUsd,
+      change24h,
+      estSlippage1kPct,
+      pegStatus,
+      plainVerdict,
+    };
+  });
+
+  const tightCount = assets.filter((a) => a.pegStatus === 'TIGHT_PEG').length;
+  const alertCount = assets.filter((a) => a.pegStatus === 'WIDE_SPREAD' || a.pegStatus === 'THIN_POOL').length;
+
+  return {
+    assets,
+    summary: {
+      total: assets.length,
+      tightCount,
+      alertCount,
+    },
+    updatedAt: new Date().toISOString(),
+  };
+}

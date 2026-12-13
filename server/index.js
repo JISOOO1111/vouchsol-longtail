@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import {
   getLongTailPulse,
   getSolAndUsdcPrices,
+  getSolanaRwaBoard,
   getTokenFullData,
   searchSolanaPools,
 } from './coingecko.js';
@@ -51,6 +52,16 @@ app.get('/api/health', (req, res) => {
 app.get('/api/pulse', async (req, res) => {
   try {
     const data = await getLongTailPulse();
+    res.json(data);
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message });
+  }
+});
+
+// Live Solana Tokenized Stocks, US Treasuries & Commodities Reference-Peg SafeCheck
+app.get('/api/rwa', async (req, res) => {
+  try {
+    const data = await getSolanaRwaBoard();
     res.json(data);
   } catch (err) {
     res.status(err.status || 500).json({ error: err.message });
